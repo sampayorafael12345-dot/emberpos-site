@@ -1678,13 +1678,27 @@ async function afterAccountOrder(num, ref, addrTyped, keepAddr, mkt) {
   await loadAcct();
 }
 
+function stampPhoneOk(p) {
+  var d = String(p || '').replace(/\D/g, '');
+  return /^[0-9+() .-]{7,25}$/.test(String(p || '')) && d.length >= 10 && d.length <= 13;
+}
+
+function stampsByNumber() { return !!(MENU.shop && MENU.shop.loyalty && MENU.shop.stamp_orders !== false); }
+function stampLineText(p) {
+  return stampPhoneOk(p) ? 'Give the number you use at the counter. Your stamp is added when the order is paid.'
+    : 'Give your full mobile number, like 0917 123 4567, to collect a stamp when the order is paid.';
+}
+function stampLine() {
+  var n = el('ophs'), i = el('oph');
+  if (n && i) n.textContent = stampLineText(i.value);
+}
 function tableStampPhoneHtml() {
-  if (STORE || !(MENU.shop && MENU.shop.loyalty)) return '';
+  if (STORE || !stampsByNumber()) return '';
   var saved = SHARED ? '' : lsGet('ember.phone');
   return '<div class="label">Your mobile number (optional)</div>' +
     '<input class="note-in" id="tph" type="tel" inputmode="tel" autocomplete="' + (SHARED ? 'off' : 'tel') + '" maxlength="20" value="' + esc(saved) + '" ' +
       'placeholder="' + (CUR === '₱' ? '0917 123 4567' : 'Mobile number') + '" aria-label="Your mobile number">' +
-    '<div class="lede" style="font-size:13px;margin-top:6px">Give the number you use at the counter, so this order earns your stamp.</div>';
+    '<div class="lede" style="font-size:13px;margin-top:6px">Give the number you use at the counter. Your stamp is added when the order is paid.</div>';
 }
 function openStamps() {
 
@@ -2622,7 +2636,7 @@ function openCart() {
       const ap = ACCT && ACCT.profile;
       if (ap) {
         if (el('who') && !el('who').value && ap.name) el('who').value = ap.name;
-        if (el('oph') && !el('oph').value && ap.phone) el('oph').value = ap.phone;
+        if (el('oph') && !el('oph').value && ap.phone) { el('oph').value = ap.phone; if (stampsByNumber()) stampLine(); }
         const da = (ACCT.addresses || []).find((a) => a.is_default);
         if (el('oaddr') && !el('oaddr').value && da && !ADDR_NEW) { fillAddress(da); if (el('oaddrsel')) el('oaddrsel').value = String(da.id); }
       }
@@ -2644,7 +2658,7 @@ function openCart() {
         redrawKeeping();
       };
       if (el('who') && !el('who').value) el('who').value = lsGet('ember.who');
-      if (el('oph') && !el('oph').value) el('oph').value = lsGet('ember.phone');
+      if (el('oph') && !el('oph').value) { el('oph').value = lsGet('ember.phone'); if (stampsByNumber()) stampLine(); }
       if (el('oaddr') && !el('oaddr').value && !ADDR_NEW) el('oaddr').value = lsGet('ember.addr');
       if (el('ozone') && !ZONE && lsGet('ember.zone') && zones().some((r) => r.name === lsGet('ember.zone'))) {
         ZONE = lsGet('ember.zone'); redrawKeeping(); return;
@@ -2735,7 +2749,7 @@ function openCart() {
     SHEET_SAME = true;
     draw();
     if (el('who') && w) el('who').value = w;
-    if (el('oph') && ph) el('oph').value = ph;
+    if (el('oph') && ph) { el('oph').value = ph; if (stampsByNumber()) stampLine(); }
     if (el('tph') && tph !== null) el('tph').value = tph;
     if (el('oaddr') && ad) el('oaddr').value = ad;
     if (el('osaveaddr') && sa !== null) el('osaveaddr').checked = sa;
@@ -2792,9 +2806,10 @@ function storeFields() {
 
   if (timesFor(OMODE)) h += whenHtml();
   h += '<div class="label">Your mobile number</div>' +
-    '<input class="note-in" id="oph" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="' + (CUR === '₱' ? '0917 123 4567' : 'Mobile number') + '" aria-label="Your mobile number">' +
+    '<input class="note-in" id="oph" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="' + (CUR === '₱' ? '0917 123 4567' : 'Mobile number') + '" aria-label="Your mobile number"' +
+      (stampsByNumber() ? ' oninput="stampLine()"' : '') + '>' +
 
-    '<div class="lede" style="font-size:13px;margin-top:6px">Give the number you use at the counter, so this order counts as your visit.</div>';
+    '<div class="lede" id="ophs" style="font-size:13px;margin-top:6px">' + (stampsByNumber() ? stampLineText('') : 'Give the number you use at the counter, so this order counts as your visit.') + '</div>';
   if (OMODE === 'delivery' && kmCfg()) {
     h += '<div class="label">Your location</div>' +
       geoButtons(GEO && GEO.lat != null && !GEO.fromShop ? 'Update my location' : 'Use my location', true) + pinMapSlot() +
@@ -3279,7 +3294,7 @@ async function send() {
 
   if (!STORE && el('tph')) {
     var tp = (el('tph').value || '').trim();
-    if (tp && tp.replace(/[^0-9]/g, '').length < 10) { toast('Type your full mobile number, or leave it empty.'); return; }
+    if (tp && !stampPhoneOk(tp)) { toast('Type your full mobile number, or leave it empty.'); return; }
     phone = tp || null;
     if (phone && !SHARED) lsSet('ember.phone', phone);
   }
