@@ -3681,6 +3681,10 @@ async function openPaySheet(num, type) {
 }
 
 function payNowShown(o) {
+
+  if (o.gift && !(GIFT_READ[o.num] && GIFT_READ[o.num].status === 'ok')) return false;
+  var gr = GIFT_READ[o.num] && GIFT_READ[o.num].data;
+  if (gr && Array.isArray(gr.holds) && gr.holds.some(function (h) { return h.state === 'held' || h.state === 'captured'; })) return false;
   return !!(PAYON && o.total >= minPay() && (!SHARED || MINE[o.num]) || (PAYON && o.linked && o.total == null));
 }
 
