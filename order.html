@@ -4303,6 +4303,15 @@ function trackAll() {
 
           const patch = {};
           if (r.total_cents != null && isFinite(Number(r.total_cents))) patch.total = Number(r.total_cents) + (Number(r.tip_cents) || 0);
+
+          if (Array.isArray(r.items) && r.items.length) {
+            const seen = r.items.map((l) => ({
+              name: String(l.name || ''), qty: Math.max(1, Number(l.qty) || 1), price: Number(l.price) || 0,
+              variant_label: l.variant_label || null, note: l.note || '',
+              option_labels: Array.isArray(l.option_labels) ? l.option_labels : [], addon_labels: Array.isArray(l.addon_labels) ? l.addon_labels : [],
+            }));
+            if (JSON.stringify(seen) !== JSON.stringify(o.items)) patch.items = seen;
+          }
           if (r.state === 'cancelled' && r.cancel_reason) patch.cancelReason = String(r.cancel_reason);
 
           if ('merged_into' in r) patch.mergedInto = r.merged_into ? String(r.merged_into) : null;
