@@ -1091,6 +1091,7 @@ function render() {
       refNoteHtml() +
       shopNoteHtml() +
       acctButtonHtml() +
+      refillButtonHtml() +
       (mine.length ? '<button class="mine" id="mine">Your orders (' + mine.length + ')</button>' : '') +
       (again && !CART.length ? '<button class="mine" id="again">Order again: ' +
         esc(again.map((l) => l.qty + '× ' + l.name).join(', ')) + '</button>' : '') +
@@ -1162,6 +1163,7 @@ function render() {
   };
   el('rate').onclick = openRating;
   if (el('stamps')) el('stamps').onclick = openStamps;
+  if (el('refill')) el('refill').onclick = openRefill;
   if (el('acct')) el('acct').onclick = openAccount;
   if (el('shopinfo')) el('shopinfo').onclick = openShopInfo;
   if (el('filt')) el('filt').onclick = openFilters;
@@ -1169,6 +1171,48 @@ function render() {
   if (el('lang')) el('lang').onclick = function () { EmberLang.set(!EmberLang.isTagalog()); render(); };
 
   saveCart();
+}
+
+let REFILL = null, REFILL_REF = '';
+function refillButtonHtml() {
+  return REFILL && REFILL.available ? '<button class="mine" id="refill" type="button">Ask for a refill</button>' : '';
+}
+async function loadRefill() {
+  const link = (MENU && MENU.link) || {};
+  if (STORE || SHARED || link.kind !== 'table') return;
+  try {
+    const r = await rpc('kiosk_refill_state', { p_token: TOKEN }, 8000);
+    const on = !!(r && r.ok && r.available);
+    if (on !== !!(REFILL && REFILL.available)) { REFILL = on ? r : null; if (!sheetOpen()) render(); } else REFILL = on ? r : null;
+  } catch (e) {  }
+}
+function openRefill() {
+  const r = REFILL;
+  if (!r || !r.available) return;
+  if (!REFILL_REF) REFILL_REF = 'rf' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  openSheet('<h2>Ask for a refill</h2><p>' + esc(r.item || 'Unli') + ': pick the flavor. It goes straight to the kitchen.</p>' +
+    '<div class="list" id="rfl">' + (r.options || []).map((f) => '<button class="ghost" type="button" data-fl="' + Number(f.id) + '" style="width:100%;margin:4px 0;min-height:44px">' + esc(f.text) + '</button>').join('') + '</div>' +
+    '<p id="rfmsg" role="status"></p>' +
+    '<button class="ghost" type="button" id="rfx">Close</button>');
+  el('rfx').onclick = closeSheet;
+  document.querySelectorAll('#rfl [data-fl]').forEach((b) => b.onclick = async () => {
+    const btns = document.querySelectorAll('#rfl [data-fl]');
+    btns.forEach((x) => { x.disabled = true; });
+    try {
+      const out = await rpc('kiosk_refill', { p_token: TOKEN, p_modifier_id: Number(b.getAttribute('data-fl')), p_client_ref: REFILL_REF });
+      if (out && out.ok) {
+        REFILL_REF = '';
+        closeSheet();
+        toast('Your refill is on its way: ' + (out.flavor || b.textContent) + '.');
+        loadRefill();
+        return;
+      }
+      el('rfmsg').textContent = (out && out.error) || 'That did not go through. Please ask a staff member.';
+    } catch (e) {
+      el('rfmsg').textContent = 'No connection. Check your signal and tap again.';
+    }
+    btns.forEach((x) => { x.disabled = false; });
+  });
 }
 
 function shopNote(m) {
@@ -4598,6 +4642,7 @@ async function saveOrderLink(num) {
     render();
     loadExtras();
     openLinkedOrder();
+    loadRefill();
 
     if (!STORE) {
       setInterval(function () {
