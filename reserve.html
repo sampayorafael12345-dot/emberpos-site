@@ -265,6 +265,10 @@ let TIME = null;
 let PARTY = 2;
 let BUSY = false;
 
+let SVC = false;
+let PICK = [];
+let WHO = 'any';
+
 const FORM = { name: '', phone: '', email: '', note: '' };
 function grabForm() {
   for (const k in FORM) { const n = el(k); if (n) FORM[k] = n.value; }
@@ -331,10 +335,22 @@ function calendarHtml(days) {
   return h + '</div>';
 }
 
+async function loadSvcTimes() {
+  if (!DAY || !PICK.length) { render(); return; }
+  TIME = null; LOADING = true; render();
+  const keep = INFO;
+  let r;
+  try { r = await rpc('kiosk_service_info', { p_token: TOKEN, p_date: DAY, p_services: PICK, p_staff: WHO === 'any' ? null : Number(WHO) }); }
+  catch (e) { r = { ok: false, error: 'network' }; }
+  if (r && r.ok === true) takeInfo(r); else { INFO = keep; FORMMSG = SVC_ERRORS[r && r.error] || SVC_ERRORS.network; }
+  LOADING = false; FRESH = true; render();
+}
+
 async function loadDay(ymd) {
   CAL_SHIFT = 0;
   DAY = ymd;
   TIME = null;
+  if (SVC) { await loadSvcTimes(); return; }
   LOADING = true;
   render();
   try {
@@ -387,7 +403,7 @@ function render() {
   if (!INFO) { app.innerHTML = '<div class="card"><p class="lede">Loading&hellip;</p></div>'; return; }
 
   if (INFO.ok === false) {
-    const msg = INFO.error === 'off'
+    const msg = INFO.error === 'off' || INFO.error === 'no_staff'
       ? 'This shop is not taking online bookings at the moment. Please message or call them.'
       : INFO.error === 'unknown_link'
       ? 'That booking link is not recognised. Ask the shop for a fresh one.'
@@ -397,6 +413,7 @@ function render() {
     return;
   }
 
+  if (SVC) { renderSvc(); return; }
   const policy = INFO.policy || {};
   el('shopname').textContent = INFO.shop || 'Book a table';
   el('herosub').textContent = 'Reserve a table in a few taps.';
@@ -485,6 +502,131 @@ function render() {
   fillForm();
 }
 
+const SVC_ERRORS = {
+  full: 'Everyone is booked at that time. Please pick another time.',
+  too_soon: 'That is too close to now for this shop. Please pick a later time.',
+  too_far: 'That is further ahead than this shop takes bookings.',
+  closed_that_day: 'The shop does not open that day.',
+  closed_then: 'The shop is not taking bookings at that time. Please pick one of the times shown.',
+  need_name_and_phone: 'Please put your name and mobile number.',
+  too_many: 'There are already several bookings from this number today.',
+  busy: 'The shop is taking a lot of bookings right now. Please try again in a little while.',
+  too_long: 'That is a bit long for the form. Please shorten your name or note.',
+  bad_date: 'That day could not be read. Please pick it again.',
+  bad_time: 'That time could not be read. Please pick it again.',
+  bad_service: 'One of those services is no longer offered. Please pick again.',
+  bad_staff: 'That person is not taking bookings now. Please pick someone else, or anyone.',
+  no_staff: 'This shop is not taking online bookings at the moment. Please message or call them.',
+  off: 'This shop has stopped taking online bookings.',
+  network: 'Could not reach the shop. Please try again.',
+};
+const minsWords = (m) => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min');
+function svcLabel() {
+  const d = DAY ? new Date(DAY + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  const hit = (INFO && INFO.slots || []).filter((x) => x.time === TIME)[0];
+  return d + ', ' + (hit ? hit.label : TIME);
+}
+
+function renderSvc() {
+  const app = el('app');
+  const policy = INFO.policy || {};
+  const services = INFO.services || [], staff = INFO.staff || [];
+  el('shopname').textContent = INFO.shop || 'Book an appointment';
+  el('herosub').textContent = 'Book a service in a few taps.';
+  const days = dayOptions(policy);
+  if (!days.length) {
+    app.innerHTML = '<div class="card"><h2>No bookings right now</h2><p class="lede">This shop is not taking bookings on any day right now. Please message them.</p></div>';
+    return;
+  }
+  const chosen = services.filter((x) => PICK.indexOf(x.id) !== -1);
+  const total = chosen.reduce((a, x) => a + Number(x.price_cents || 0), 0);
+  const mins = chosen.reduce((a, x) => a + Number(x.minutes || 0), 0);
+  const slots = INFO.slots || [];
+  app.innerHTML =
+    '<div class="card">' + stepH(1, 'Which service?', chosen.length > 0)
+    + '<div id="svcs" style="margin-top:8px">'
+    + services.map((x) => '<button class="chip" style="width:100%;min-height:48px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left" data-svc="' + x.id + '" aria-pressed="' + (PICK.indexOf(x.id) !== -1) + '">'
+        + '<span>' + esc(x.name) + '</span><small>' + esc(minsWords(Number(x.minutes))) + ' \u00b7 ' + money(x.price_cents) + '</small></button>').join('')
+    + '</div>'
+    + (chosen.length ? '<p class="lede" style="margin:0">' + chosen.length + (chosen.length === 1 ? ' service' : ' services') + ', about ' + esc(minsWords(mins)) + ', ' + money(total) + '</p>' : '')
+    + '</div>'
+
+    + '<div class="card">' + stepH(2, 'Who with?', true)
+    + '<div id="who" style="margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'
+    + [{ id: 'any', name: 'Anyone' }].concat(staff).map((p) => '<button class="chip" style="min-height:44px" data-who="' + p.id + '" aria-pressed="' + (String(p.id) === String(WHO)) + '">' + esc(p.name) + '</button>').join('')
+    + '</div></div>'
+
+    + '<div class="card">' + stepH(3, 'Which day?', !!DAY) + calendarHtml(days) + '</div>'
+
+    + '<div class="card">' + stepH(4, 'What time?', !!TIME)
+    + (!chosen.length ? '<p class="lede" style="margin-top:6px">Pick a service first.</p>'
+      : !DAY ? '<p class="lede" style="margin-top:6px">Pick a day first.</p>'
+      : LOADING ? '<p class="lede" style="margin-top:6px"><span class="waitdot"></span>Finding the times&hellip;</p>'
+      : slots.length === 0 ? '<p class="lede" style="margin-top:6px">No free times on this day. Try another day or person.</p>'
+      : '<div class="row" style="margin-top:8px" id="slots">' + slots.map((t, n) => '<button class="chip" style="--i:' + Math.min(n, 12) + '" data-time="' + esc(t.time) + '" aria-pressed="' + (t.time === TIME) + '">' + esc(t.label) + '</button>').join('') + '</div>')
+    + '</div>'
+
+    + '<div class="card">' + stepH(5, 'Your details', false)
+    + '<label class="f" style="margin-top:8px"><span>Name</span><input type="text" id="name" autocomplete="name" placeholder="Who is the booking for?"></label>'
+    + '<label class="f"><span>Mobile number</span><input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="' + ((CUR === '\u20b1' || CUR === 'P') ? '09XX XXX XXXX' : 'For the shop to reach you') + '"></label>'
+    + '<label class="f"><span>Email <span class="lede">(optional)</span></span><input type="email" id="email" autocomplete="email" placeholder="For your confirmation"></label>'
+    + '<label class="f"><span>Anything they should know? <span class="lede">(optional)</span></span><textarea id="note" placeholder="Allergies, a preferred style&hellip;"></textarea></label>'
+    + (policy.note ? '<div class="note warn">' + esc(policy.note) + '</div>' : '')
+    + '</div>'
+
+    + '<button class="primary" id="go"' + (TIME && DAY && chosen.length ? '' : ' disabled') + '>' + (TIME ? 'Book ' + esc(svcLabel()) : 'Pick a time first') + '</button>'
+    + '<p class="formmsg" id="formmsg" role="status">' + esc(FORMMSG) + '</p>'
+    + '<p class="lede" style="text-align:center;margin-top:10px">You can cancel up to ' + esc(String(policy.cancel_hours || 12)) + ' hours before.</p>';
+
+  if (FIRST_PAINT) { FIRST_PAINT = false; document.body.classList.add('intro'); setTimeout(() => document.body.classList.remove('intro'), 1100); }
+  if (FRESH) { FRESH = false; const sw = el('slots'); if (sw) sw.classList.add('fresh'); }
+  const sv = el('svcs');
+  if (sv) sv.onclick = (e) => {
+    const b = e.target.closest('[data-svc]'); if (!b) return;
+    const id = Number(b.getAttribute('data-svc'));
+    PICK = PICK.indexOf(id) === -1 ? PICK.concat(id) : PICK.filter((x) => x !== id);
+    FORMMSG = ''; loadSvcTimes();
+  };
+  const wh = el('who');
+  if (wh) wh.onclick = (e) => { const b = e.target.closest('[data-who]'); if (b) { WHO = b.getAttribute('data-who'); FORMMSG = ''; loadSvcTimes(); } };
+  const dayWrap = el('days');
+  if (dayWrap) dayWrap.onclick = (e) => {
+    const m = e.target.closest('[data-month]');
+    if (m && !m.disabled) { CAL_SHIFT += Number(m.getAttribute('data-month')); render(); return; }
+    const b = e.target.closest('[data-day]');
+    if (b && !b.disabled) { FORMMSG = ''; loadDay(b.getAttribute('data-day')); }
+  };
+  const slotWrap = el('slots');
+  if (slotWrap) slotWrap.onclick = (e) => { const b = e.target.closest('[data-time]'); if (b) { TIME = b.getAttribute('data-time'); FORMMSG = ''; render(); } };
+  const go = el('go');
+  if (go) go.onclick = submitSvc;
+  fillForm();
+}
+
+async function submitSvc() {
+  if (BUSY) return;
+  const name = (el('name').value || '').trim();
+  const phone = (el('phone').value || '').trim();
+  if (!name || !phone) { formSay('Please put your name and mobile number so the shop can reach you.'); return; }
+  formSay('');
+  BUSY = true; el('go').disabled = true; el('go').textContent = 'Booking\u2026';
+  let res;
+  try {
+    res = await rpc('kiosk_service_book', {
+      p_token: TOKEN, p_date: DAY, p_time: TIME, p_services: PICK, p_staff: WHO === 'any' ? null : Number(WHO),
+      p_name: name, p_phone: phone, p_email: (el('email').value || '').trim() || null, p_note: (el('note').value || '').trim() || null,
+    });
+  } catch (e) { res = { ok: false, error: 'network' }; }
+  BUSY = false;
+  if (!res || res.ok !== true) {
+    FORMMSG = SVC_ERRORS[res && res.error] || 'That booking could not be made. Please try another time.';
+    loadSvcTimes();
+    return;
+  }
+  history.replaceState(null, '', location.pathname + '?r=' + encodeURIComponent(res.token));
+  showBooking(res.token);
+}
+
 function formSay(text) {
   FORMMSG = text;
   const m = el('formmsg');
@@ -562,7 +704,8 @@ async function showBooking(tok) {
 
   if (typeof r.currency === 'string' && r.currency) CUR = r.currency;
   el('shopname').textContent = r.shop || 'Your booking';
-  el('herosub').textContent = 'Your table';
+  const isSvc = !!(r.staff || r.service_names);
+  el('herosub').textContent = isSvc ? 'Your appointment' : 'Your table';
 
   const when = new Date(r.date + 'T' + (r.time || '00:00'));
   const whenLabel = when.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
@@ -583,8 +726,9 @@ async function showBooking(tok) {
         ? '<svg class="done-tick" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M19 33 l9 9 l17 -19"/></svg>' : '')
     + '<div class="big">' + esc(whenLabel) + '</div>'
     + '<p class="lede" style="margin:6px 0 0">'
-    + esc(r.name) + ' · ' + esc(String(r.party_size)) + (Number(r.party_size) === 1 ? ' person' : ' people')
-    + (r.table_label ? ' · table ' + esc(r.table_label) : '') + '</p>'
+    + esc(r.name) + (isSvc ? '' : ' · ' + esc(String(r.party_size)) + (Number(r.party_size) === 1 ? ' person' : ' people'))
+    + (r.table_label ? ' · table ' + esc(r.table_label) : '') + (r.staff ? ' · with ' + esc(r.staff) : '') + '</p>'
+    + (r.service_names ? '<p class="lede" style="margin:4px 0 0">' + esc(r.service_names) + '</p>' : '')
     + '<div style="margin-top:12px">' + statusNote + '</div>'
     + '<p class="lede" style="margin-top:12px">Your booking code</p>'
     + '<div class="code">' + esc(String(tok).slice(0, 8).toUpperCase()) + '</div>'
@@ -618,6 +762,10 @@ if (RESTOK) {
   showBooking(RESTOK);
 } else if (TOKEN) {
   (async () => {
+
+    const sv = await rpc('kiosk_service_info', { p_token: TOKEN, p_date: null }).catch(() => null);
+    if (sv && sv.ok === true && sv.mode === 'services') { SVC = true; takeInfo(sv); render(); return; }
+    if (sv && sv.ok === false && sv.error === 'no_staff') { takeInfo(sv); render(); return; }
     takeInfo(await rpc('kiosk_reserve_info', { p_token: TOKEN, p_date: null }).catch(() => ({ ok: false, error: 'network' })));
     const days = INFO && INFO.policy ? dayOptions(INFO.policy) : [];
     if (INFO && INFO.ok !== false && days.length) { await loadDay(days[0].ymd); } else { render(); }

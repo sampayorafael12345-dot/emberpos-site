@@ -712,6 +712,7 @@
 
 <script src="ember-account.js"></script>
 <script src="order-tl.js"></script>
+<script src="order-policy.js"></script>
 <script src="ember-map.js" defer></script>
 <script>
 const QS = new URLSearchParams(location.search);
@@ -860,6 +861,8 @@ const ADDON_LABELS = {
 };
 
 const money = (c) => (c < 0 ? '-' : '') + CUR + (/\p{L}{2}$/u.test(CUR) ? '\u00a0' : '') + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const fromMoney = (i) => (i && i.starts_at === true ? 'from ' : '') + money(i.price_cents);
 const count = () => CART.reduce((s, l) => s + l.qty, 0);
 const subtotal = () => CART.reduce((s, l) => s + l.price * l.qty, 0);
 
@@ -1158,12 +1161,15 @@ function render() {
   if (el('review')) el('review').onclick = openCart;
   if (el('mine')) el('mine').onclick = () => showOrders();
   if (el('again')) el('again').onclick = () => {
-    again.forEach((l) => CART.push(l));
-    render(); toast('Your last order is in the basket. Change anything before you send.');
+    const add = () => {
+      again.forEach((l) => CART.push(l));
+      render(); toast('Your last order is in the basket. Change anything before you send.');
+    };
+    if (!policyGate(menuItemsOf(again), add)) add();
   };
   el('rate').onclick = openRating;
   if (el('stamps')) el('stamps').onclick = openStamps;
-  if (el('refill')) el('refill').onclick = openRefill;
+  if (el('refill')) el('refill').onclick = () => openRefill();
   if (el('acct')) el('acct').onclick = openAccount;
   if (el('shopinfo')) el('shopinfo').onclick = openShopInfo;
   if (el('filt')) el('filt').onclick = openFilters;
@@ -1186,20 +1192,44 @@ async function loadRefill() {
     if (on !== !!(REFILL && REFILL.available)) { REFILL = on ? r : null; if (!sheetOpen()) render(); } else REFILL = on ? r : null;
   } catch (e) {  }
 }
-function openRefill() {
+
+function refillItems() {
+  const r = REFILL;
+  if (!r) return [];
+  return (r.items && r.items.length) ? r.items.filter((i) => (i.options || []).length) : [r];
+}
+function openRefill(lineId) {
   const r = REFILL;
   if (!r || !r.available) return;
+  const list = refillItems();
+  const pick = lineId ? list.find((x) => x.line_id === lineId) : (list.length === 1 ? list[0] : null);
+  if (!pick) {
+    openSheet('<h2>Ask for a refill</h2><p>Which one is it for?</p>' +
+      '<div class="list" id="rfi">' + list.map((i) => '<button class="ghost" type="button" data-ln="' + Number(i.line_id) + '" style="width:100%;margin:4px 0;min-height:44px">' + esc(i.item || 'Unli') + '</button>').join('') + '</div>' +
+      '<button class="ghost" type="button" id="rfx">Close</button>');
+    el('rfx').onclick = closeSheet;
+    document.querySelectorAll('#rfi [data-ln]').forEach((b) => b.onclick = () => openRefill(Number(b.getAttribute('data-ln'))));
+    return;
+  }
+
+  if (policyGate([{ id: pick.item_id, name: pick.item || 'Unli', unli_policy: pick.unli_policy }], () => openRefill(pick.line_id))) return;
   if (!REFILL_REF) REFILL_REF = 'rf' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  openSheet('<h2>Ask for a refill</h2><p>' + esc(r.item || 'Unli') + ': pick the flavor. It goes straight to the kitchen.</p>' +
-    '<div class="list" id="rfl">' + (r.options || []).map((f) => '<button class="ghost" type="button" data-fl="' + Number(f.id) + '" style="width:100%;margin:4px 0;min-height:44px">' + esc(f.text) + '</button>').join('') + '</div>' +
-    '<p id="rfmsg" role="status"></p>' +
+
+  const stop = pick.over_limit ? (pick.limit_words || 'Please ask a staff member for more refills.') : '';
+  openSheet('<h2>Ask for a refill</h2>' + (stop
+      ? '<p id="rfmsg" role="status">' + esc(stop) + '</p>'
+      : '<p>' + esc(pick.item || 'Unli') + ': pick the flavor. It goes straight to the kitchen.</p>' +
+        '<div class="list" id="rfl">' + (pick.options || []).map((f) => '<button class="ghost" type="button" data-fl="' + Number(f.id) + '" style="width:100%;margin:4px 0;min-height:44px">' + esc(f.text) + '</button>').join('') + '</div>' +
+        '<p id="rfmsg" role="status"></p>') +
     '<button class="ghost" type="button" id="rfx">Close</button>');
   el('rfx').onclick = closeSheet;
   document.querySelectorAll('#rfl [data-fl]').forEach((b) => b.onclick = async () => {
     const btns = document.querySelectorAll('#rfl [data-fl]');
     btns.forEach((x) => { x.disabled = true; });
     try {
-      const out = await rpc('kiosk_refill', { p_token: TOKEN, p_modifier_id: Number(b.getAttribute('data-fl')), p_client_ref: REFILL_REF });
+      const args = { p_token: TOKEN, p_modifier_id: Number(b.getAttribute('data-fl')), p_client_ref: REFILL_REF };
+      if (pick.line_id && REFILL.items) args.p_unli = pick.line_id;
+      const out = await rpc('kiosk_refill', args);
       if (out && out.ok) {
         REFILL_REF = '';
         closeSheet();
@@ -1208,6 +1238,7 @@ function openRefill() {
         return;
       }
       el('rfmsg').textContent = (out && out.error) || 'That did not go through. Please ask a staff member.';
+      if (out && out.limit_reached) { loadRefill(); return; }
     } catch (e) {
       el('rfmsg').textContent = 'No connection. Check your signal and tap again.';
     }
@@ -1274,6 +1305,10 @@ function openSignIn(then, startAt) {
   SHEET_STOP = h && h.stop;
 }
 
+function menuItemsOf(lines) {
+  const seen = {};
+  return lines.map((l) => MENU.items.find((x) => x.id === l.item_id)).filter((x) => x && !seen[x.id] && (seen[x.id] = true));
+}
 function linesFromServerOrder(o) {
   const lines = []; let skipped = 0;
   (o.items || []).forEach(function (l) {
@@ -1408,9 +1443,12 @@ function openAccount() {
       const o = orders[Number(b.dataset.again)];
       const r = linesFromServerOrder(o);
       if (!r.lines.length) { toast('Those items are not on the menu right now.'); return; }
-      r.lines.forEach((l) => CART.push(l));
-      closeSheet(); render();
-      toast(r.skipped ? 'Added what is still on the menu. Check your basket before you send.' : 'Added to your basket. Change anything before you send.');
+      const add = () => {
+        r.lines.forEach((l) => CART.push(l));
+        closeSheet(); render();
+        toast(r.skipped ? 'Added what is still on the menu. Check your basket before you send.' : 'Added to your basket. Change anything before you send.');
+      };
+      if (!policyGate(menuItemsOf(r.lines), add)) add();
     };
   });
 }
@@ -1934,7 +1972,7 @@ function alsoLikeHtml() {
   return '<div class="label">You might also like</div><div class="also">' +
     list.map((i) => '<button class="also-t" data-also="' + i.id + '" style="--f:' + fillOf(i) + '">' +
       '<span class="nm" data-notl>' + esc(i.name) + '</span>' +
-      '<span class="ft"><span class="pr">' + money(i.price_cents) + '</span><span class="plus" aria-hidden="true">' + ICON_PLUS + '</span></span>' +
+      '<span class="ft"><span class="pr">' + fromMoney(i) + '</span><span class="plus" aria-hidden="true">' + ICON_PLUS + '</span></span>' +
     '</button>').join('') + '</div>';
 }
 
@@ -1951,7 +1989,7 @@ function itemCard(i) {
     '<div class="mid"><div class="nm" data-notl>' + esc(i.name) + '</div>' +
     (i.description ? '<div class="ds" data-notl>' + esc(i.description) + '</div>' : '') + meal +
     (out ? '<div class="soldout">Sold out</div>' : '') +
-    '<div class="foot"><div class="pr">' + money(i.price_cents) + '</div>' +
+    '<div class="foot"><div class="pr">' + fromMoney(i) + '</div>' +
     (out ? '' : '<div class="plus" aria-hidden="true">' + ICON_PLUS + '</div>') + '</div></div></button>';
 }
 
@@ -2263,9 +2301,21 @@ function foodFacts(it) {
     + (nutri.length ? '<div class="nutri">' + esc(nutri.join(' \u00b7 ')) + '</div>' : '');
 }
 
+function policyStore() { try { return sessionStorage; } catch (e) { return { getItem: () => null, setItem: () => {} }; } }
+
+function policyGate(items, go) {
+  const it = window.UnliPolicy ? items.find((x) => x && UnliPolicy.pending(x, policyStore(), TOKEN)) : null;
+  if (!it) return false;
+  const policy = UnliPolicy.pending(it, policyStore(), TOKEN);
+  openSheet('<h2>' + esc(it.name) + ' policy</h2><p style="white-space:pre-wrap">' + esc(policy) + '</p><button class="primary" type="button" id="polok" style="width:100%">OK</button>');
+  el('polok').onclick = () => { UnliPolicy.ack(it, policyStore(), TOKEN); if (!policyGate(items, go)) go(); };
+  return true;
+}
 function openItem(id, opts) {
   const it = MENU.items.find((x) => x.id === id);
   if (soldOut(it)) { toast(it.name + ' is sold out right now.'); return; }
+
+  if (policyGate([it], () => openItem(id, opts))) return;
   let size = (it.sizes && it.sizes.length) ? (it.sizes.find((z) => !sizeOut(z)) || it.sizes[0]).id : null;
 
   let qty = Math.max(1, Math.min(20, Number(opts && opts.qty) || 1));
@@ -2362,7 +2412,7 @@ function openItem(id, opts) {
         '<div style="flex:1;min-width:0">' +
           '<h2 data-notl>' + esc(it.name) + '</h2>' +
           (it.description ? '<p class="biglead" data-notl>' + esc(it.description) + '</p>' : '') +
-          '<div class="bigprice">' + money(it.price_cents) + '</div>' +
+          '<div class="bigprice">' + fromMoney(it) + '</div>' +
           (ACCT ? '<button class="ghost favbtn" id="favtog" aria-pressed="' + isFav(it.id) + '">' +
             (isFav(it.id) ? ICON_HEART_ON + ' In your favourites' : ICON_HEART_OFF + ' Save as a favourite') + '</button>' : '') +
         '</div>' +
