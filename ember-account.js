@@ -52,6 +52,12 @@
 
   function signIn(box, opts) {
     opts = opts || {};
+    if (!document.getElementById('ea-style')) {
+      var st = document.createElement('style'); st.id = 'ea-style';
+      st.textContent = 'button[id^="ea-"] { box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 6px 14px -8px rgba(0,0,0,.25); }' +
+        '@media (max-width: 640px) { button[id^="ea-"] { min-height: 44px; } }';
+      document.head.appendChild(st);
+    }
     var toast = opts.toast || function (m) { alert(m); };
     var state = { email: lastEmail(), resendAt: 0, timer: null };
 

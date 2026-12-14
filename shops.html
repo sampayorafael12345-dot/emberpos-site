@@ -50,12 +50,13 @@
   .bar input { height: 48px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--card); padding: 0 14px; width: 100%; }
   .btn { height: 48px; padding: 0 16px; border-radius: var(--r-sm); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
   .btn svg { width: 18px; height: 18px; }
-  .btn.primary { background: var(--accent); color: var(--accent-ink); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 6px 14px -8px rgba(0,0,0,.25); }
   .btn.ghost { background: var(--card); border: 1px solid var(--line); }
   .btn[disabled] { opacity: .6; cursor: default; }
   .views { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 4px; }
   .views button { height: 38px; border-radius: 9px; font-weight: 650; font-size: 14px; color: var(--muted); }
-  .views button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .views button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 6px 14px -8px rgba(0,0,0,.25); }
+  @media (max-width: 640px) { .btn, .views button { min-height: 44px; } }
   .note { font-size: 13.5px; color: var(--muted); }
   .h2 { font-size: 13px; font-weight: 700; color: var(--muted); margin: 6px 2px 0; }
 

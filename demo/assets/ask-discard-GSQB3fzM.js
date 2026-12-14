@@ -1,0 +1,1 @@
+import{E as e}from"./device-tier-DUPU91GD.js";var t=()=>e(`You have unsaved changes. Discard them?`,{confirmLabel:`Discard changes`,cancelLabel:`Keep editing`,danger:!0});export{t};

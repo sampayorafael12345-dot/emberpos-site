@@ -60,6 +60,8 @@
   .ghost { background: transparent; border-color: var(--line); color: var(--text); }
   .danger { background: transparent; border-color: var(--bad); color: var(--bad); }
   button:disabled { opacity: .5; cursor: default; }
+  #retry { box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 6px 14px -8px rgba(0,0,0,.25); }
+  @media (max-width: 640px) { #retry { min-height: 44px; } }
   .row2 { display: flex; gap: 10px; margin-top: 14px; }
   .row2 > * { flex: 1; }
   .ea-tick { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 0; font-size: 14px; line-height: 1.4; cursor: pointer; }
