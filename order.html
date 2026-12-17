@@ -74,6 +74,9 @@
     padding: 5px 11px; font-size: 12.5px; font-weight: 650;
   }
   .chip.solid { background: #fff; color: #9a3412; }
+  .hero .callrow { display: flex; gap: 8px; margin-top: 12px; }
+  .hero .callrow .mine { margin-top: 0; width: auto; flex: 1 1 0; min-width: 0; min-height: 44px; }
+  .hero .callrow .mine:disabled { opacity: .7; }
   .hero .mine {
     position: relative; margin-top: 12px; width: 100%; display: block;
     background: rgb(255 255 255 / .16); color: #fff; border: 1px solid rgb(255 255 255 / .3);
@@ -1095,6 +1098,7 @@ function render() {
       shopNoteHtml() +
       acctButtonHtml() +
       refillButtonHtml() +
+      callButtonsHtml() +
       (mine.length ? '<button class="mine" id="mine">Your orders (' + mine.length + ')</button>' : '') +
       (again && !CART.length ? '<button class="mine" id="again">Order again: ' +
         esc(again.map((l) => l.qty + '× ' + l.name).join(', ')) + '</button>' : '') +
@@ -1170,6 +1174,8 @@ function render() {
   el('rate').onclick = openRating;
   if (el('stamps')) el('stamps').onclick = openStamps;
   if (el('refill')) el('refill').onclick = () => openRefill();
+  if (el('callsrv')) el('callsrv').onclick = () => callStaff('server');
+  if (el('callbill')) el('callbill').onclick = () => callStaff('bill');
   if (el('acct')) el('acct').onclick = openAccount;
   if (el('shopinfo')) el('shopinfo').onclick = openShopInfo;
   if (el('filt')) el('filt').onclick = openFilters;
@@ -1191,6 +1197,53 @@ async function loadRefill() {
     const on = !!(r && r.ok && r.available);
     if (on !== !!(REFILL && REFILL.available)) { REFILL = on ? r : null; if (!sheetOpen()) render(); } else REFILL = on ? r : null;
   } catch (e) {  }
+}
+
+let CALLS = null; const CALL_REF = {};
+function callButtonsHtml() {
+  if (!CALLS || !CALLS.available) return '';
+  const b = (id, kind, ask, asked) => '<button class="mine" id="' + id + '" type="button"' + (CALLS[kind + '_open'] ? ' disabled>' + asked : '>' + ask) + '</button>';
+  return '<div class="callrow">' + b('callsrv', 'server', 'Call a server', 'A server is coming') + b('callbill', 'bill', 'Ask for the bill', 'The bill is coming') + '</div>';
+}
+
+let CALL_TIMER = 0;
+function watchCalls() {
+  if (CALL_TIMER) return;
+  CALL_TIMER = setInterval(function () { if (!document.hidden && CALLS && (CALLS.server_open || CALLS.bill_open)) loadCalls(); }, 30000);
+  const back = function () { if (!document.hidden && CALLS) loadCalls(); };
+  window.addEventListener('focus', back);
+  document.addEventListener('visibilitychange', back);
+}
+async function loadCalls() {
+  const link = (MENU && MENU.link) || {};
+  if (STORE || SHARED || link.kind !== 'table') return;
+  watchCalls();
+  try {
+    const r = await rpc('kiosk_call_state', { p_token: TOKEN }, 8000);
+    const next = r && r.ok && r.available ? r : null;
+    const same = JSON.stringify(next) === JSON.stringify(CALLS);
+    CALLS = next;
+    if (!same && !sheetOpen()) render();
+  } catch (e) {  }
+}
+async function callStaff(kind) {
+  if (!CALLS || CALLS[kind + '_open']) return;
+  if (!CALL_REF[kind]) CALL_REF[kind] = 'cl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  document.querySelectorAll('.callrow .mine').forEach((x) => { x.disabled = true; });
+  try {
+    const out = await rpc('kiosk_call', { p_token: TOKEN, p_kind: kind, p_client_ref: CALL_REF[kind] }, 10000);
+    if (out && out.ok) {
+      CALL_REF[kind] = '';
+      CALLS[kind + '_open'] = true;
+      toast(kind === 'bill' ? 'We have been told. Your bill is on its way.' : 'We have been told. A server is on the way.');
+    } else {
+      toast((out && out.error) || 'That did not go through. Please wave to a staff member.');
+    }
+  } catch (e) {
+    toast('No connection. Check your signal and tap again.');
+  }
+  if (!sheetOpen()) render();
+  else document.querySelectorAll('.callrow .mine').forEach((x, i) => { x.disabled = !!CALLS[i ? 'bill_open' : 'server_open']; });
 }
 
 function refillItems() {
@@ -4457,7 +4510,26 @@ function closedScreen(m) {
   if (n && box) box.insertAdjacentHTML('beforeend', '<p class="snote">' + esc(n) + '</p>');
 }
 
+let SERIAL_HIDE = null;
+function dropSerialItems(m) {
+  if (m && Array.isArray(m.items) && SERIAL_HIDE && SERIAL_HIDE.size) m.items = m.items.filter(function (i) { return !SERIAL_HIDE.has(i.id); });
+  return m;
+}
+async function loadSerialHide() {
+  if (SERIAL_HIDE) return;
+  try {
+    const r = await rpc('kiosk_serial_items', { p_token: TOKEN }, 8000);
+    SERIAL_HIDE = new Set(r && r.ok && Array.isArray(r.items) ? r.items : []);
+  } catch (e) { return;  }
+  if (!SERIAL_HIDE.size || !MENU) return;
+  dropSerialItems(MENU);
+  const n = CART.length;
+  CART = CART.filter(function (l) { return !SERIAL_HIDE.has(l.item_id); });
+  if (CART.length < n) { saveCart(); toast('Some items are sold at the counter and were taken out.'); }
+  if (!sheetOpen()) render();
+}
 function applyMenu(m) {
+  dropSerialItems(m);
   MENU = m;
   CUR = (m.shop && m.shop.currency) || '₱';
   TAXPCT = Number((m.shop && m.shop.tax_percent) || 0);
@@ -4692,6 +4764,8 @@ async function saveOrderLink(num) {
     render();
     loadExtras();
     openLinkedOrder();
+    loadCalls();
+    loadSerialHide();
     loadRefill();
 
     if (!STORE) {

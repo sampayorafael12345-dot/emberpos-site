@@ -1,0 +1,1 @@
+function e(e,t){let n=Number(e)||0,r=Number(t)||0,i=Number((n*r).toPrecision(12));return(i<0?0-Math.round(-i):Math.round(i))+0}export{e as t};
