@@ -1,1 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
 import{n as e}from"./rolldown-runtime-XKyaHtl9.js";var t=e({isIosApp:()=>a}),n=()=>typeof window.ember?.business?.provision==`function`,r=()=>!!window.Capacitor?.isNativePlatform?.(),i=()=>typeof window<`u`&&!!window.__EMBER_DEMO__,a=()=>r()&&window.Capacitor?.getPlatform?.()===`ios`;export{t as a,i,a as n,r,n as t};

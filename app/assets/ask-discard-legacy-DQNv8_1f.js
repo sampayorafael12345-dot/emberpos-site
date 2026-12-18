@@ -1,1 +1,0 @@
-(function(){System.register([`./ConfirmDialog-legacy-CF41mD7f.js`],function(e,t){var n;return{setters:[function(e){n=e.i}],execute:function(){e(`t`,function(){return n(`You have unsaved changes. Discard them?`,{confirmLabel:`Discard changes`,cancelLabel:`Keep editing`,danger:!0})})}}})})();

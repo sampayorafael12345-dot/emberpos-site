@@ -1,1 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
 async function e(t,n,r){let i=i=>window.toast?.(`The ${r} did not print: ${i}`,`error`,{ttl:2e4,action:{label:`Try again`,onClick:()=>{e(t,n,r)}}});try{let e=await window.ember.printing.printHtml(t,n);return e&&e.ok===!1?(i(e.error||`the printer did not answer`),!1):!0}catch(e){return i(e?.message||`the printer did not answer`),!1}}export{e as t};

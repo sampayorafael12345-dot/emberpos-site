@@ -1,1 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
 var e=[`dropdown`,`tiles`],t=`dropdown`;function n(n){var r;let i=String((r=n==null?void 0:n.pos_category_style)==null?``:r).trim();return e.includes(i)?i:t}function r(e){return e===`tiles`?`Buttons on screen (one tap to switch)`:`Dropdown list`}export{n,r,e as t};

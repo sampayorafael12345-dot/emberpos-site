@@ -1,1 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
 (function(){System.register([],function(e,t){function n(e,t){return e===`owner`||e===`manager`||!t||t.has(`payroll.run`)||t.has(`users.manage`)}return e(`mayAskStaffAdminList`,n),{setters:[],execute:function(){}}})})();

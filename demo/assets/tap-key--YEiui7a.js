@@ -1,1 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
 function e(e=`tap`,t=``){let n=globalThis.crypto;return`${e}-${t}-${n!=null&&n.randomUUID?n.randomUUID():`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,10)}`}`}function t(t,n,r=`tap`){return t&&t.sig===n?t:{sig:n,key:e(r)}}export{t as n,e as t};

@@ -1,1 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
 function e(e){let t=String(e==null?``:e).trim();if(!/^\+?[\d\s().-]+$/.test(t))return``;let n=t.replace(/\D/g,``);return n.startsWith(`63`)&&n.length>=11?n=n.slice(2):n.startsWith(`0`)&&(n=n.slice(1)),n.length>=3?n:``}function t(e,t){return t?String(e==null?``:e).replace(/\D/g,``).includes(t):!1}export{e as n,t};

@@ -1,1 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
 var e=`ember-picked`;function t(e){e==null||e.dispatchEvent(new Event(`ember-picked`,{bubbles:!0}))}export{t as n,e as t};

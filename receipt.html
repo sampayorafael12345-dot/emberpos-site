@@ -74,16 +74,23 @@ function show(r) {
     return;
   }
   const label = { paid: ['Paid', 'paid'], part_refunded: ['Part refunded', 'part'], refunded: ['Refunded', 'gone'] }[r.state] || ['Paid', 'paid'];
+  let lineSum = 0;
   const lines = (Array.isArray(r.lines) ? r.lines : []).map((l) => {
+    lineSum += (Number(l.qty) || 0) * (Number(l.price_cents) || 0);
     const back = Number(l.refunded_qty) > 0 ? '<small>' + esc(qtyText(l.refunded_qty)) + ' refunded</small>' : '';
     return '<li><span>' + esc(qtyText(l.qty)) + ' ' + esc(l.name) + back + '</span><span>' + esc(fmt((Number(l.qty) || 0) * (Number(l.price_cents) || 0), sym)) + '</span></li>';
   }).join('');
   const disc = Number(r.discount_cents) > 0 ? '<div><span>Discount</span><b>-' + esc(fmt(r.discount_cents, sym)) + '</b></div>' : '';
+  const service = Number(r.service_charge_cents) > 0 ? '<div><span>Service charge</span><b>' + esc(fmt(r.service_charge_cents, sym)) + '</b></div>' : '';
+
+  const addsUp = Math.abs((Number(r.total_cents) || 0) - (lineSum - (Number(r.discount_cents) || 0) + (Number(r.service_charge_cents) || 0) + (Number(r.tax_cents) || 0))) <= 1;
+  const tax = Number(r.tax_cents) > 0 && addsUp ? '<div><span>Tax</span><b>' + esc(fmt(r.tax_cents, sym)) + '</b></div>' : '';
+  const tip = Number(r.tip_cents) > 0 ? '<div><span>Tip, paid on top</span><b>' + esc(fmt(r.tip_cents, sym)) + '</b></div>' : '';
   const back = Number(r.refunded_cents) > 0 ? '<div><span>Refunded</span><b>-' + esc(fmt(r.refunded_cents, sym)) + '</b></div>' : '';
   const method = r.method ? '<div><span>Paid by</span><b>' + esc(METHODS[String(r.method).toLowerCase()] || r.method) + '</b></div>' : '';
   el('card').innerHTML = head + '<div class="state ' + label[1] + '">' + label[0] + '</div>' +
     '<ul class="rows">' + lines + '</ul>' +
-    '<div class="tot">' + disc + '<div class="big"><span>Total</span><b>' + esc(fmt(r.total_cents, sym)) + '</b></div>' + back + method + '</div>' +
+    '<div class="tot">' + disc + service + tax + '<div class="big"><span>Total</span><b>' + esc(fmt(r.total_cents, sym)) + '</b></div>' + tip + back + method + '</div>' +
     (r.footer ? '<p class="foot">' + esc(r.footer) + '</p>' : '');
 }
 

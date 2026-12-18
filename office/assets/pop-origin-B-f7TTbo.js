@@ -1,1 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
 function e(e,t,n,r=!1){return`${Math.round(Math.max(8,Math.min(e.left+e.width/2-t,n-8)))}px ${r?`100%`:`0px`}`}export{e as t};
