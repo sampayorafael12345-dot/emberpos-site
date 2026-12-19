@@ -446,7 +446,9 @@ async function loadStamps(c) {
     const prog = el('progress');
     if (prog) prog.innerHTML = '<div class="hero"><b id="bignum">' + shownDots + '</b><i>/' + req + '</i></div>' +
       '<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="' + req + '" aria-valuenow="' + shownDots + '"><i style="--s:' + (shownDots / req).toFixed(3) + '"></i></div>' +
-      '<div class="stampline' + (r.free_ready ? ' ready' : '') + '">' + esc(line) + '</div>';
+      '<div class="stampline' + (r.free_ready ? ' ready' : '') + '">' + esc(line) + '</div>' +
+
+      (typeof r.points === 'number' && isFinite(r.points) ? '<div class="stampline" id="pointsline">' + esc(Math.max(0, Math.round(r.points)).toLocaleString() + (Math.round(r.points) === 1 ? ' point' : ' points')) + '</div>' : '');
     countUp(shownDots);
   } catch (e) {
     const box = el('stampbox');

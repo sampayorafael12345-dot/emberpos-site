@@ -1,0 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
+(function(){System.register([`./index.web-legacy-DBkj1XyD.js`,`./preload-helper-legacy-mRVs4gLv.js`],function(e,t){var n,r;return{setters:[function(e){n=e.ey},function(e){r=e.t}],execute:function(){e(`Browser`,n(`Browser`,{web:function(){return r(function(){return t.import(`./web-legacy-3vDOdoj5.js`).then(function(e){return new e.BrowserWeb})},void 0)}}))}}})})();
