@@ -11,7 +11,7 @@ permissions: {}
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 8
     steps:
       - name: Database and sign-in answer
         env:
@@ -27,4 +27,27 @@ jobs:
             sleep 20
           done
           echo "::error::The Ember POS server is not answering (database $db, sign-in $auth). Shops may not be able to sign in."
+          exit 1
+      - name: Database memory
+        env:
+          URL: https://qqmkgafyfxrcnwdkkyxc.supabase.co
+          KEY: sb_publishable_-cAsxVwroAl8NPHIQnrKMw_PsBEYAYX
+        run: |
+          # RED or NOT READ three times in a row over about a minute fails the run. AMBER fails only in the first
+          # quarter of each hour (minute 0 to 14: GitHub often starts a run 5 to 15 minutes late), so at most three emails an hour, never twelve.
+          for i in 1 2 3; do
+            code=$(curl -s -o health.json -w '%{http_code}' -m 25 "$URL/functions/v1/health" -H "apikey: $KEY" || echo 000)
+            if [ "$code" = 404 ]; then echo "::notice::The memory check is not deployed yet; skipping."; exit 0; fi
+            level=$(grep -o '"level":"[A-Z ]*"' health.json 2>/dev/null | head -1 | cut -d'"' -f4)
+            [ "$code" = 200 ] || level="NOT READ"
+            echo "try $i: memory $level"
+            case "$level" in
+              GREEN) echo "Memory is fine."; exit 0 ;;
+              AMBER)
+                if [ "$(date -u +%M)" -lt 15 ]; then echo "::error::Database memory is getting tight (swap or low free memory). Look at it today."; exit 1; fi
+                echo "::warning::Database memory is getting tight."; exit 0 ;;
+            esac
+            [ "$i" = 3 ] || sleep 25
+          done
+          echo "::error::The database host memory is full or cannot be read (level $level). Shops may be about to stall: restart or a bigger compute is due."
           exit 1

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location.replace(window.self.location.href); } catch (e) {} }</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff5c00">
+<title>Ember POS status</title>
+<link rel="canonical" href="https://emberpos.net/status.html">
+<meta name="description" content="Check whether Ember POS is working right now.">
+<link rel="icon" href="favicon.png">
+<style>
+  :root { color-scheme: light dark; --bg:#f1ece1; --card:#fff; --line:rgba(58,50,40,.14); --text:#14120f; --muted:#5d5446; --ok:#047857; --warn:#b45309; --bad:#b91c1c; --accent:#b03e00; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#121415; --card:#191c1e; --line:rgba(255,255,255,.08); --text:#ece7df; --muted:rgba(236,231,223,.74); --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --accent:#ff7a33; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; line-height:1.5; }
+  header { padding:16px; max-width:640px; margin:0 auto; }
+  header a { color:var(--text); font-weight:700; text-decoration:none; }
+  main { max-width:640px; margin:0 auto; padding:8px 16px 40px; }
+  h1 { font-size:24px; margin:8px 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:20px; margin-bottom:12px; }
+  .state { font-size:20px; font-weight:700; margin:0 0 8px; }
+  .state.ok { color:var(--ok); } .state.slow { color:var(--warn); } .state.down { color:var(--bad); }
+  .row { display:flex; justify-content:space-between; gap:12px; min-height:44px; align-items:center; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  p { margin:0 0 8px; } .muted { color:var(--muted); font-size:14px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header><a href="index.html">Ember POS</a></header>
+<main>
+  <h1>Ember POS status</h1>
+  <div class="card" aria-live="polite">
+    <p class="state" id="state">Checking</p>
+    <p id="detail" class="muted"></p>
+    <p id="busy" class="muted" hidden>Ember is busy; it may be slower than usual</p>
+    <p class="muted" id="when"></p>
+  </div>
+  <div class="card">
+    <div class="row"><span>Database</span><b id="db">Checking</b></div>
+    <div class="row"><span>Sign-in</span><b id="auth">Checking</b></div>
+  </div>
+  <p class="muted">If your register shows "keep selling", you do not need to do anything.</p>
+  <p class="muted">Still stuck? <a href="contact.html">Contact us</a>.</p>
+</main>
+<script>
+(function () {
+  var URL_ = 'https://qqmkgafyfxrcnwdkkyxc.supabase.co';
+  var KEY = 'sb_publishable_-cAsxVwroAl8NPHIQnrKMw_PsBEYAYX';
+  var H = { apikey: KEY };
+  var $ = function (id) { return document.getElementById(id); };
+  function call(path, opts) {
+    var t0 = Date.now(), ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 15000);
+    opts = opts || {}; opts.signal = ctl.signal;
+    return fetch(URL_ + path, opts).then(function (r) { return { status: r.status, ms: Date.now() - t0, res: r }; },
+      function () { return { status: 0, ms: Date.now() - t0 }; }).then(function (x) { clearTimeout(timer); return x; });
+  }
+  function manila() {
+    return new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' }) + ' (Manila time)';
+  }
+  var last = 0;
+  function check() {
+    if (Date.now() - last < 30000) return;
+    last = Date.now();
+    Promise.all([
+      call('/rest/v1/rpc/shop_link_token', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: '{"p_slug":"zz-health-probe"}' }),
+      call('/auth/v1/health', { headers: H }),
+      call('/functions/v1/health', { headers: H }).then(function (x) {
+        if (x.status !== 200) return null;
+        return x.res.json().then(function (j) { return j && j.level; });
+      }).then(null, function () { return null; })
+    ]).then(function (r) {
+      var db = r[0], au = r[1], lvl = r[2];
+      var dbOk = db.status === 200, auOk = au.status === 200;
+      var s = $('state');
+      $('db').textContent = dbOk ? 'Working' : 'Not answering';
+      $('auth').textContent = auOk ? 'Working' : 'Not answering';
+      if (!dbOk || !auOk) {
+        s.className = 'state down'; s.textContent = 'Ember is not answering right now.';
+        $('detail').textContent = 'Your register keeps selling offline; sales upload by themselves when it is back.';
+      } else if (db.ms > 5000 || au.ms > 5000 || lvl === 'RED') {
+        s.className = 'state slow'; s.textContent = 'Ember is slow right now'; $('detail').textContent = '';
+      } else {
+        s.className = 'state ok'; s.textContent = 'Everything is working'; $('detail').textContent = '';
+      }
+      $('busy').hidden = !(lvl === 'AMBER' || lvl === 'RED');
+      $('when').textContent = 'Last checked ' + manila();
+    });
+  }
+  check();
+  setInterval(function () { if (!document.hidden) check(); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+})();
+</script>
+</body>
+</html>
