@@ -1,0 +1,30 @@
+# Ember POS server watch. Runs in the cloud every 5 minutes, whether or not any computer of ours is on.
+# It asks the live database one tiny question (a shop link that does not exist) and checks sign-in is up.
+# Three tries over about a minute; if all fail, this run fails and GitHub emails the owner.
+# Uses only the public website key that every page of emberpos.net already carries.
+name: Server watch
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Database and sign-in answer
+        env:
+          URL: https://qqmkgafyfxrcnwdkkyxc.supabase.co
+          KEY: sb_publishable_-cAsxVwroAl8NPHIQnrKMw_PsBEYAYX
+        run: |
+          for i in 1 2 3; do
+            db=$(curl -s -o /dev/null -w '%{http_code}' -m 20 -X POST "$URL/rest/v1/rpc/shop_link_token" \
+              -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{"p_slug":"zz-health-probe"}' || echo 000)
+            auth=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$URL/auth/v1/health" -H "apikey: $KEY" || echo 000)
+            echo "try $i: database $db, sign-in $auth"
+            if [ "$db" = 200 ] && [ "$auth" = 200 ]; then echo "Server is answering."; exit 0; fi
+            sleep 20
+          done
+          echo "::error::The Ember POS server is not answering (database $db, sign-in $auth). Shops may not be able to sign in."
+          exit 1
