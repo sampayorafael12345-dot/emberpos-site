@@ -1,0 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
+(function(){System.register([`./ConfirmDialog-legacy-CWlVBGiq.js`],function(e,t){var n;return{setters:[function(e){n=e.i}],execute:function(){e(`t`,function(){return n(`You have unsaved changes. Discard them?`,{confirmLabel:`Discard changes`,cancelLabel:`Keep editing`,danger:!0})})}}})})();
