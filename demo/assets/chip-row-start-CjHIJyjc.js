@@ -1,0 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
+function e(e){if(e.scrollLeft=0,e.scrollWidth<=e.clientWidth)return;let t=e.querySelector(`.is-on`);t&&t.offsetLeft+t.offsetWidth>e.clientWidth&&(e.scrollLeft=t.offsetLeft+t.offsetWidth-e.clientWidth+8)}function t(e,t,n,r=0){let i=t-r,a=t+n+r;i<e.scrollLeft?e.scrollLeft=i:a>e.scrollLeft+e.clientWidth&&(e.scrollLeft=a-e.clientWidth)}export{e as n,t};

@@ -1,0 +1,3 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/web-Cvk7kZlM.js","assets/dist-CVwbFJ9o.js","assets/rolldown-runtime-CNOWq4Kh.js"])))=>i.map(i=>d[i]);
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
+import{a as e}from"./dist-CVwbFJ9o.js";import{t}from"./index.demo-BSIiC0WP.js";var n=e(`Browser`,{web:()=>t(()=>import(`./web-Cvk7kZlM.js`).then(e=>new e.BrowserWeb),__vite__mapDeps([0,1,2]))});export{n as Browser};

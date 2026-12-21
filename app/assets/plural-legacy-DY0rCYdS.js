@@ -1,0 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
+(function(){System.register([],function(e,t){function n(e,t){var n=arguments.length>2&&arguments[2]!==void 0?arguments[2]:`${t}s`;return`${e} ${Number(e)===1?t:n}`}return e(`t`,n),{setters:[],execute:function(){}}})})();
