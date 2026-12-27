@@ -17,7 +17,7 @@ try {
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     return Promise.race([ask, new Promise(function (ok) { setTimeout(function () { ok(null); }, 12000); })]);
   })(new URLSearchParams(location.search).get('t'));
-} catch (e) { /* asked below */ }
+} catch (e) {  }
 </script>
 <link rel="icon" href="favicon.png">
 
@@ -898,13 +898,12 @@ try {
   @media (max-width: 315px) { .r > .rp, .sec .list > .item.r > .rp, .sec .list > .item.r > .rp.none { width: 52px !important; height: 52px !important; margin-right: 10px !important; } .r > .rn { font-size: 15px; } .r > .ra { padding-left: 6px; font-size: 15px; } .bar:not(.solo):not(.two) .primary { white-space: nowrap; font-size: 15px; } }
 </style>
 <script data-src="mode">
-/* LIGHT OR DARK, HER CHOICE (the owner, 27 Dec 2026). The same lines stand at the end of the head of every customer page, after its styles, so the
-   first thing painted is already right. Until she taps, the page follows the phone. Nothing in the styles changes: their night blocks are switched on or off here. */
+
 (function () {
   var KEY = 'ember.mode', own = '', mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null, root = document.documentElement, blocks = [];
-  try { own = localStorage.getItem(KEY) || ''; } catch (e) { /* private window: it follows the phone, and still switches */ }
+  try { own = localStorage.getItem(KEY) || ''; } catch (e) {  }
   function gather(list) { for (var i = 0; i < list.length; i++) { var r = list[i]; if (r.media && /prefers-color-scheme: *dark/.test(r.media.mediaText)) blocks.push(r); if (r.cssRules) gather(r.cssRules); } }
-  for (var i = 0; i < document.styleSheets.length; i++) { try { gather(document.styleSheets[i].cssRules); } catch (e) { /* not ours to read */ } }
+  for (var i = 0; i < document.styleSheets.length; i++) { try { gather(document.styleSheets[i].cssRules); } catch (e) {  } }
   function night() { return own ? own === 'dark' : !!(mq && mq.matches); }
   function put() {
     var n = night(), m = document.querySelectorAll('meta[name="theme-color"]');
@@ -915,7 +914,7 @@ try {
   put();
   if (mq && mq.addListener) mq.addListener(function () { put(); tell(); });
   function tell() { if (window.EmberMode.changed) window.EmberMode.changed(); }
-  window.EmberMode = { night: night, turn: function () { own = night() ? 'light' : 'dark'; try { localStorage.setItem(KEY, own); } catch (e) { /* kept for this visit only */ } put(); tell(); } };
+  window.EmberMode = { night: night, turn: function () { own = night() ? 'light' : 'dark'; try { localStorage.setItem(KEY, own); } catch (e) {  } put(); tell(); } };
 })();
 </script>
 </head>
