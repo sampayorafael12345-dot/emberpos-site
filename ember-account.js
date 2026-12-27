@@ -137,7 +137,7 @@
         var r;
         try { r = await rpc('cust_code_verify', { p_email: state.email, p_code: code, p_device: deviceLabel() }); }
         catch (e) { r = { ok: false, error: 'No connection. Try again in a moment.' }; }
-        if (!r || !r.ok) { toast((r && r.error) || 'That code is not right.'); b.disabled = false; b.textContent = 'Sign in'; shake(inp); inp.select(); return; }
+        if (!r || !r.ok) { toast((r && r.error) || 'Incorrect code. Try again.'); b.disabled = false; b.textContent = 'Sign in'; shake(inp); inp.select(); return; }
         stopTimer();
         setSession(r.session);
         if (r.needs_profile) profileStep(r.is_new); else if (opts.onDone) opts.onDone({ isNew: false });
