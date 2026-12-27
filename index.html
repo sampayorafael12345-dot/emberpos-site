@@ -61,7 +61,7 @@
 
   html { overflow-x: clip; }
   body { margin: 0; background: var(--ink); color: #fff; font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: hidden; overflow-x: clip; }
-  body.no-scroll { overflow: hidden; }
+  html.no-scroll { overflow: hidden; }
   img, svg { display: block; max-width: 100%; }
   a { color: inherit; }
   button { font: inherit; color: inherit; }
@@ -132,7 +132,7 @@
   .menu-open .menu-btn .i-x { display: block; } .menu-open .menu-btn .i-m { display: none; }
   @media (max-width: 960px) {
     .menu-btn { display: inline-flex; }
-    .nav-links { position: fixed; inset: 67px 0 auto 0; flex-direction: column; align-items: stretch; gap: 4px; padding: 12px var(--gut) 24px; background: var(--ink); border-bottom: 1px solid var(--flame); transform: translateY(-8px); opacity: 0; visibility: hidden; transition: opacity .2s var(--ease), transform .2s var(--ease), visibility .2s; max-height: calc(100dvh - 67px); overflow: auto; }
+    .nav-links { position: fixed; inset: 65px 0 auto 0; flex-direction: column; align-items: stretch; gap: 4px; padding: 12px var(--gut) 24px; background: var(--ink); border-bottom: 1px solid var(--flame); transform: translateY(-8px); opacity: 0; visibility: hidden; transition: opacity .2s var(--ease), transform .2s var(--ease), visibility .2s; max-height: calc(100dvh - 65px); overflow: auto; }
     .menu-open .nav-links { opacity: 1; transform: none; visibility: visible; }
     .nav-link { font-size: 18px; padding: 14px 12px; }
     .nav-cta { margin: 10px 0 0; min-height: 52px; }
@@ -1314,7 +1314,7 @@ document.documentElement.classList.add('js');
   function setMenu(open) {
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     header.classList.toggle('menu-open', open);
-    d.body.classList.toggle('no-scroll', open);
+    d.documentElement.classList.toggle('no-scroll', open);
   }
   menuBtn.addEventListener('click', function () { setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'); });
   $$('#site-nav a').forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
