@@ -1,0 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
+var e=new WeakSet;function t(t){return t&&typeof t==`object`&&e.add(t),t}function n(t){return!!t&&typeof t==`object`&&e.has(t)}var r=(e,r)=>n(e)?t(r):r;export{n,t as r,r as t};

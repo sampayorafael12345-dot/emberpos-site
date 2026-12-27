@@ -1,0 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
+import{f as e,h as t,l as n,u as r}from"./cds-bluetooth-s3L_5nKJ.js";import{b as i,g as a,h as o,w as s}from"./cds-lan-WbykIDpv.js";function c(){return e()&&r()||i()&&a()}async function l(){t(!1),s(!1);try{await n()}catch{}try{await o()}catch{}}export{l as n,c as t};

@@ -1,0 +1,2 @@
+/*! Ember POS (c) 2026 EMBER POS COMPUTER SOFTWARE STORE. All rights reserved. Copying, reverse engineering or reuse of this code is not allowed: https://emberpos.net/terms.html [EMBERPOS-7Q3K-1843] */
+import{t as e}from"./say-toast-Dah2SuRn.js";import{F_ as t}from"./index.web-B_GKl0B9.js";async function n(){try{let e=(await window.ember.menu.listAll()).find(e=>e.name===t);e&&await window.ember.menu.update(e.id,{sold_by:`weight`})}catch{e(`Rice is not yet sold by weight. Set Sold by: Weight / Volume under Products.`,`error`)}}export{n as t};

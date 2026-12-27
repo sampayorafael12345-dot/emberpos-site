@@ -177,7 +177,7 @@
     }
     if (m === 'sunlight') return '#ffffff';
     if (m === 'soft') return '#e4e6ea';
-    if (light) return '#f1ece1';
+    if (light) return '#ffffff';
     if (m === 'midnight') return '#000000';
     if (m === 'dim') return '#202226';
     return '#121415';
